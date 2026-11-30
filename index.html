@@ -18,10 +18,10 @@
   <main class="hero-section" id="hero">
     <header class="hud">
       <nav class="nav-links">
-        <a href=" ">Flavors</a >
-        <a href="#">Map</a >
-        <a href="#">Stories</a >
-        <a href="#">About</a >
+        <a href="#hero">Flavors</a >
+        <a href="#mapPage">Map</a >
+        <a href="#multiCardsPage">Stories</a >
+        <a href="#endingPage">About</a >
       </nav>
       <div class="hud-progress">
         <span class="dot"></span>
@@ -39,7 +39,7 @@
         The taste of Hunan hides in its mountains and rivers.<br>
         Scroll down and find it.
       </p >
-      <button class="start-btn" onclick="scrollToMap()">Start the Hunt</button>
+      <a class="start-btn" href="#mapPage">Start the Hunt</a>
       <a class="street-game-entry" href="gameplay.html">进入街巷互动试玩 <span>→</span></a>
     </div>
 
@@ -53,9 +53,7 @@
   <!-- ================= 2. 地图页 ================= -->
   <section class="map-page" id="mapPage">
     <div class="bg-layer parchment-img">
-      <div class="parchment-wrapper">
-        <img src="images/parchment.webp" alt="Parchment" />
-      </div>
+      <div class="parchment-wrapper" role="img" aria-label="羊皮纸纹理背景"></div>
     </div>
 
     <div class="bg-layer map-img">
@@ -79,7 +77,7 @@
     <main class="map-content">
       <div class="cards-wrapper">
         <!-- 点击第一张卡牌进入详情页 -->
-        <div class="map-card" onclick="scrollToDetail()"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Changsha" /></div>
+        <a class="map-card" href="#detailPage" aria-label="查看长沙菜品"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Changsha" /></a>
         <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Xiangxi" /></div>
         <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Central Hunan" /></div>
         <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Southern Hunan" /></div>
@@ -168,22 +166,22 @@
 
     <div class="cards-row">
       <!-- 卡牌 1：长沙（点击回到顶部） -->
-      <div class="dish-card-small" id="cardChangsha" data-city="Changsha" data-clue="It's bright red and glossy.">
+      <a class="dish-card-small" id="cardChangsha" href="#detailPage" data-city="Changsha" data-clue="It's bright red and glossy.">
         <div class="dish-card-inner">
           <div class="small-image-box">
             <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Changsha Pattern" />
           </div>
         </div>
-      </div>
+      </a>
 
       <!-- 卡牌 2：湘西（点击滑到下方） -->
-      <div class="dish-card-small" id="cardXiangxi" data-city="Xiangxi" data-clue="Smoked all winter in the mountains.">
+      <a class="dish-card-small" id="cardXiangxi" href="#detailPageXiangxi" data-city="Xiangxi" data-clue="Smoked all winter in the mountains.">
         <div class="dish-card-inner">
           <div class="small-image-box">
             <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Xiangxi Pattern" />
           </div>
         </div>
-      </div>
+      </a>
 
       <!-- 卡牌 3：湘中（点击跳转到新界面） -->
       <a class="dish-card-small" id="cardCentral" href="central-hunan.html" data-city="Central Hunan" data-clue="Red, shiny, melts in your ...">
@@ -195,8 +193,6 @@
       </a>
     </div>
 
-    <!-- 悬浮气泡（显示地名和线索） -->
-    <div class="city-tooltip" id="cityTooltip"></div>
   </section>
   <!-- ================= 5. 详情页 (湘西腊肉) ================= -->
   <section class="detail-page orange-bg" id="detailPageXiangxi">
@@ -270,7 +266,7 @@
       </div>
 
       <!-- 按钮（已采纳建议，改为 Hunt Again） -->
-      <button class="ending-btn" onclick="scrollToMap()">Hunt Again</button>
+      <a class="ending-btn" href="#mapPage">Hunt Again</a>
 
       <!-- 图案循环轮播 -->
       <div class="marquee-wrapper">
@@ -346,10 +342,10 @@
         <h3>Hunan Flavor Hunt — A Taste Treasure Hunt Across Hunan</h3>
       </div>
       <div class="footer-center">
-        <a href=" ">Flavors</a >
-        <a href="#">Map</a >
-        <a href="#">Stories</a >
-        <a href="#">About</a >
+        <a href="#hero">Flavors</a >
+        <a href="#mapPage">Map</a >
+        <a href="#multiCardsPage">Stories</a >
+        <a href="#endingPage">About</a >
       </div>
       <div class="footer-right">
         <p>Hunan Flavor Hunt © 2025</p >
@@ -357,12 +353,5 @@
     </footer>
 
   </section>
-
-
-
-  <!-- 鼠标跟随特效 -->
-  <div class="cursor-follower" id="cursorFollower">
-    <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180534/cursor-icon.webp" alt="cursor" />
-  </div>
 </body>
 </html>

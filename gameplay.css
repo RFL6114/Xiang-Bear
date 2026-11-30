@@ -415,3 +415,75 @@
  .object-art { max-height:70px; }
  .dish-result-image { height:160px; }
 }
+
+
+/* === 摄像头画中画：固定在游戏界面右下角 === */
+.camera-panel {
+  position: fixed;
+  z-index: 1200;
+  right: clamp(12px, 1.6vw, 26px);
+  bottom: clamp(58px, 7vh, 76px);
+  width: clamp(180px, 17vw, 226px);
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  overflow: hidden;
+  color: var(--ink, #39291e);
+  background: #fff2d9f2;
+  border: 2px solid var(--ink, #39291e);
+  border-radius: 12px;
+  box-shadow: 4px 5px 0 rgba(57, 41, 30, .28);
+  backdrop-filter: blur(5px);
+}
+.camera-panel.hidden { display: none !important; }
+.camera-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#cameraClose {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #795636;
+  border-radius: 50%;
+  background: #f7dfad;
+  font-size: 17px;
+  line-height: 1;
+}
+#gestureVideo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid #9c794b;
+  border-radius: 7px;
+  background: #2d3c35;
+  transform: scaleX(-1);
+}
+#cameraHint {
+  margin: 6px 1px 1px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #735439;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .camera-panel {
+    right: 8px;
+    bottom: 60px;
+    width: min(176px, calc(100vw - 16px));
+    padding: 6px;
+    border-radius: 9px;
+  }
+  .camera-panel-head { margin-bottom: 4px; font-size: 11px; }
+  #cameraClose { width: 21px; height: 21px; flex-basis: 21px; font-size: 15px; }
+  #cameraHint { margin-top: 4px; font-size: 9px; }
+}

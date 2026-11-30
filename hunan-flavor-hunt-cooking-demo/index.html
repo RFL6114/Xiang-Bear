@@ -1,112 +1,357 @@
-<!doctype html>
-<html lang="zh-CN">
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f5dfab" />
-  <title>湘味寻宝 · Food Wars 烹饪实验室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hunan Flavor Hunt</title>
+  
+  <!-- 引入手绘字体 Irish Grover -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+SC:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/cooking.css" />
-  <!-- MediaPipe Hands is used only after the user taps “开启手势”. Click/touch/drag still works without it. -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" defer></script>
-  <script src="js/cooking.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Irish+Grover&display=swap" rel="stylesheet" />
+  
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="game-shell">
-    <header class="topbar">
-      <div class="brand-lockup">
-        <span class="brand-stamp">湘</span>
-        <div class="brand-text">
-          <p class="eyebrow">HUNAN FLAVOR HUNT</p>
-          <h1>湘味厨房 <span>FOOD WARS!</span></h1>
-        </div>
-      </div>
-      <div class="hud-group">
-        <div class="hud-pill"><span>♨</span><span id="potCounter">0 / 2 入锅</span></div>
-        <button class="gesture-toggle" id="gestureToggle" type="button">✋ 开启手势</button>
-        <button class="icon-button" id="resetButton" type="button" aria-label="重置本局" title="重置本局">↻</button>
+
+  <!-- ================= 1. 首屏 Hero 区域 ================= -->
+  <main class="hero-section" id="hero">
+    <header class="hud">
+      <nav class="nav-links">
+        <a href="#hero">Flavors</a >
+        <a href="#mapPage">Map</a >
+        <a href="#multiCardsPage">Stories</a >
+        <a href="#endingPage">About</a >
+      </nav>
+      <div class="hud-progress">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="hud-count">0/5</span>
       </div>
     </header>
 
-    <section class="challenge-head">
-      <div>
-        <p class="section-kicker">FOOD WARS · 湖南风味实验</p>
-        <h2>把两张食材卡，投进锅里！</h2>
-      </div>
-      <p class="challenge-tip">点击 / 拖拽 / 手势都能入锅</p>
-    </section>
+    <div class="hero-content">
+      <h1 class="hero-title">Hunan Flavor Hunt</h1>
+      <p class="hero-subtitle">
+        The taste of Hunan hides in its mountains and rivers.<br>
+        Scroll down and find it.
+      </p >
+      <a class="start-btn" href="#mapPage">Start the Hunt</a>
+      <a class="street-game-entry" href="gameplay.html">进入街巷互动试玩 <span>→</span></a>
+    </div>
 
-    <section class="playfield" id="playfield" aria-label="烹饪游戏区域">
-      <div class="playfield-paper" aria-hidden="true"></div>
-      <img class="table-art" src="assets/scene/cooking-table.webp" alt="" draggable="false" />
-      <div class="scene-doodle doodle-left" aria-hidden="true">✦</div>
-      <div class="scene-doodle doodle-right" aria-hidden="true">✧</div>
-
-      <div class="pot-area" id="cauldronDrop" aria-label="食材投放锅区域" tabindex="0">
-        <img class="cauldron-art" id="cauldronArt" src="assets/scene/cauldron.webp" alt="正在等待食材的湘味烹饪锅" draggable="false" />
-        <div class="pot-empty-hint" id="potHint"><span>＋</span>把卡牌投进锅里</div>
-        <div class="pot-chip-row" id="potChipRow" aria-live="polite"></div>
-        <div class="pot-cooking-badge" id="potCookingBadge" hidden>
-          <span class="cooking-steam">♨</span><span id="potCookingText">大火烹调中……</span>
-          <span class="inline-progress"><i></i></span>
-        </div>
-      </div>
-
-      <div class="gesture-panel" id="gesturePanel" hidden>
-        <div class="camera-head"><span class="camera-dot" id="cameraDot"></span><strong id="cameraStatus">等待摄像头</strong><button id="stopCamera" type="button" aria-label="关闭手势摄像头">×</button></div>
-        <video id="gestureVideo" playsinline muted></video>
-        <p id="gestureFeedback">举起 1–4 根手指，保持约 0.7 秒即可投放对应食材。</p>
-      </div>
-
-      <div class="gesture-legend" id="gestureLegend">
-        <span><b>☝</b> 1 指：辣椒</span><span><b>✌</b> 2 指：猪肉</span><span><b>🤟</b> 3 指：鱼头</span><span><b>🖖</b> 4 指：腊肉</span>
-      </div>
-
-      <div class="ingredient-dock">
-        <div class="dock-heading"><span>挑选食材卡</span><em>每局任选两张 · 第二张入锅后自动开火</em></div>
-        <div class="ingredient-row" id="ingredientGrid">
-          <button class="ingredient-card" type="button" data-id="chili" data-name="辣椒" aria-label="投放辣椒卡牌" aria-pressed="false">
-            <img src="assets/ingredient-cards/chili-card.webp" alt="辣椒食材卡：攻击 3，防御 1，能量 2" draggable="false" />
-            <span class="card-in-pot">已入锅</span>
-          </button>
-          <button class="ingredient-card" type="button" data-id="pork" data-name="猪肉" aria-label="投放猪肉卡牌" aria-pressed="false">
-            <img src="assets/ingredient-cards/pork-card.webp" alt="猪肉食材卡：攻击 2，防御 2，能量 1" draggable="false" />
-            <span class="card-in-pot">已入锅</span>
-          </button>
-          <button class="ingredient-card" type="button" data-id="fish" data-name="鱼头" aria-label="投放鱼头卡牌" aria-pressed="false">
-            <img src="assets/ingredient-cards/fish-head-card.webp" alt="鱼头食材卡：攻击 4，防御 2，能量 2" draggable="false" />
-            <span class="card-in-pot">已入锅</span>
-          </button>
-          <button class="ingredient-card" type="button" data-id="bacon" data-name="湘西腊肉" aria-label="投放湘西腊肉卡牌" aria-pressed="false">
-            <img src="assets/ingredient-cards/cured-pork-card.webp" alt="湘西腊肉食材卡：攻击 3，防御 1，能量 2" draggable="false" />
-            <span class="card-in-pot">已入锅</span>
-          </button>
-        </div>
-      </div>
-      <p class="stage-status" id="stageStatus" role="status" aria-live="polite">先选一张卡牌。第二张食材投入后，锅会自动开始烹饪。</p>
-    </section>
-
-    <footer class="page-footer"><span>湘味寻宝 · HUNAN FLAVOR HUNT</span><span>挥手投料，湘味开锅 <b>♥</b></span></footer>
+    <div class="scroll-hint" id="scrollHint">
+      <span class="scroll-text">Scroll Down</span>
+      <span class="arrow">↓</span>
+      <span class="first-stop">First Stop</span>
+    </div>
   </main>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- ================= 2. 地图页 ================= -->
+  <section class="map-page" id="mapPage">
+    <div class="bg-layer parchment-img">
+      <div class="parchment-wrapper" role="img" aria-label="羊皮纸纹理背景"></div>
+    </div>
 
-  <div class="result-overlay" id="resultOverlay" hidden>
-    <article class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultName">
-      <button class="result-close icon-button" id="closeResult" type="button" aria-label="关闭结果">×</button>
-      <div class="result-sticker">新菜解锁！</div>
-      <p class="section-kicker">AI HUNAN CREATION</p>
-      <div class="result-food-icon">🍲</div>
-      <p class="result-rarity" id="resultRarity">今日限定 · 湘味创意</p>
-      <h2 id="resultName">烈焰椒香小炒肉</h2>
-      <p class="result-description" id="resultDescription"></p>
-      <div class="result-flavor"><span>湘味灵魂</span><p id="resultFlavor"></p></div>
-      <div class="result-ingredients" id="resultIngredients"></div>
-      <p class="demo-note" id="demoNote" hidden>演示模式：本地模型未连接，当前展示的是示例菜谱。</p>
-      <div class="result-actions"><button class="secondary-button" id="closeResultButton" type="button">回到锅边</button><button class="cook-button" id="newMix" type="button">换食材再来一锅 ➜</button></div>
-    </article>
-  </div>
+    <div class="bg-layer map-img">
+      <div class="map-wrapper">
+        <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180535/map-outline.webp" alt="Hunan Map" />
+      </div>
+    </div>
+
+    <header class="hud map-hud">
+      <div class="hud-title">Hunan Flavor Hunt</div>
+      <div class="hud-progress">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="hud-count">0/5</span>
+      </div>
+    </header>
+
+    <main class="map-content">
+      <div class="cards-wrapper">
+        <!-- 点击第一张卡牌进入详情页 -->
+        <a class="map-card" href="#detailPage" aria-label="查看长沙菜品"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Changsha" /></a>
+        <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Xiangxi" /></div>
+        <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Central Hunan" /></div>
+        <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Southern Hunan" /></div>
+        <div class="map-card"><img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Dongting Lake" /></div>
+
+        <div class="decorative-text">
+          click the remaining<br>
+          cards<br>
+          to reveal
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= 3. 详情页 ================= -->
+  <section class="detail-page" id="detailPage">
+    <header class="hud map-hud">
+      <div class="hud-title">Hunan Flavor Hunt</div>
+      <div class="hud-progress">
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="hud-count">3/5</span>
+      </div>
+    </header>
+
+    <!-- 左侧大卡牌（尺寸缩小，与右侧文字高度对齐） -->
+    <div class="dish-card">
+      <div class="dish-card-inner">
+        <h2 class="dish-title">Chopped Chili Fish Head</h2>
+        <div class="dish-image-box">
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180534/fish-head.webp" alt="Chopped Chili Fish Head" />
+        </div>
+        <p class="dish-desc">
+          Steam fish head with chopped<br>
+          chilies, ginger, and garlic; top with<br>
+          hot oil and scallions.
+        </p >
+      </div>
+    </div>
+
+    <!-- 右侧文字区（文字整体上移，字号缩小防止换行） -->
+    <div class="detail-text">
+      <p class="detail-para">
+        Hunan chopped chili<br>
+        fish head is steamed<br>
+        fish head topped<br>
+        with chopped salted<br>
+        chilies. It's spicy,<br>
+        savory, tender, and<br>
+        best served with<br>
+        rice.
+      </p >
+
+      <h1 class="city-name" id="cityName">Changsha</h1>
+
+      <p class="detail-para part-2">
+        It's bright red and<br>
+        glossy. Every Hunan<br>
+        host orders it.
+      </p >
+
+      <p class="detail-para part-3">
+        Click the<br>
+        remaining cards<br>
+        to replace them.
+      </p >
+    </div>
+  </section>
+
+  <!-- ================= 4. 多卡牌列表页（奶油色背景） ================= -->
+  <section class="multi-cards-page" id="multiCardsPage">
+    <header class="hud map-hud">
+      <div class="hud-title">Hunan Flavor Hunt</div>
+      <div class="hud-progress">
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot"></span>
+        <span class="hud-count">4/5</span>
+      </div>
+    </header>
+
+    <div class="cards-row">
+      <!-- 卡牌 1：长沙（点击回到顶部） -->
+      <a class="dish-card-small" id="cardChangsha" href="#detailPage" data-city="Changsha" data-clue="It's bright red and glossy.">
+        <div class="dish-card-inner">
+          <div class="small-image-box">
+            <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Changsha Pattern" />
+          </div>
+        </div>
+      </a>
+
+      <!-- 卡牌 2：湘西（点击滑到下方） -->
+      <a class="dish-card-small" id="cardXiangxi" href="#detailPageXiangxi" data-city="Xiangxi" data-clue="Smoked all winter in the mountains.">
+        <div class="dish-card-inner">
+          <div class="small-image-box">
+            <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Xiangxi Pattern" />
+          </div>
+        </div>
+      </a>
+
+      <!-- 卡牌 3：湘中（点击跳转到新界面） -->
+      <a class="dish-card-small" id="cardCentral" href="central-hunan.html" data-city="Central Hunan" data-clue="Red, shiny, melts in your ...">
+        <div class="dish-card-inner">
+          <div class="small-image-box">
+            <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180532/card-4.webp" alt="Central Hunan Pattern" />
+          </div>
+        </div>
+      </a>
+    </div>
+
+  </section>
+  <!-- ================= 5. 详情页 (湘西腊肉) ================= -->
+  <section class="detail-page orange-bg" id="detailPageXiangxi">
+    
+    <header class="hud map-hud">
+      <div class="hud-title">Hunan Flavor Hunt</div>
+      <div class="hud-progress">
+        <!-- 5个点全亮，进度显示 5/5 -->
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="dot filled"></span>
+        <span class="hud-count">5/5</span>
+      </div>
+    </header>
+
+    <!-- 左侧大卡牌 -->
+    <div class="dish-card">
+      <div class="dish-card-inner">
+        <h2 class="dish-title">Xiangxi bacon</h2>
+        
+        <div class="dish-image-box">
+          <!-- ⚠️ 你需要把湘西腊肉的图片放进 images 文件夹，命名 xiangxi-bacon.png -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180436/xiangxi-bacon.webp" alt="Xiangxi bacon" />
+        </div>
+        
+        <p class="dish-desc">
+          Xiangxi bacon is pork cured with salt<br>
+          and smoked over a wood fire.
+        </p >
+      </div>
+    </div>
+
+    <!-- 右侧文字信息区 -->
+    <div class="detail-text">
+      <p class="detail-para">
+        It has a deep smoky<br>
+        aroma, firm texture, and<br>
+        rich savory flavor. Slice<br>
+        it thin and stir-fry with<br>
+        garlic sprouts or chili<br>
+        peppers for a classic<br>
+        Hunan dish.
+      </p >
+
+      <h1 class="city-name" id="cityNameXiangxi">Xiangxi</h1>
+
+      <p class="detail-para part-2">
+        Smoked all winter in the<br>
+        deep mountains.
+      </p >
+
+      <p class="detail-para part-3">
+        Click the<br>
+        remaining cards<br>
+        to replace them.
+      </p >
+    </div>
+  </section>
+
+  <!-- ================= 5. 结局页 (Ending Page) ================= -->
+  <section class="ending-page" id="endingPage">
+
+    <!-- 第一部分：深褐色（第一屏） -->
+    <div class="ending-screen dark-screen">
+      <!-- 顶部文字 -->
+      <div class="ending-text">
+        <h2>You've found the taste of Hunan.</h2>
+        <p>But Hunan's flavors are never fully found.</p >
+      </div>
+
+      <!-- 按钮（已采纳建议，改为 Hunt Again） -->
+      <a class="ending-btn" href="#mapPage">Hunt Again</a>
+
+      <!-- 图案循环轮播 -->
+      <div class="marquee-wrapper">
+        <div class="marquee-content">
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+          <!-- 这里放你的手绘图标，我用了 5 张卡牌的图片做占位 -->
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790179816/baozi.webp" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180533/fish.webp" alt="icon" />
+          <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180530/meat.webp" alt="icon" />
+          
+
+        </div>
+        <p class="marquee-hint">Hover to pause & explore</p >
+      </div>
+    </div>
+
+    <!-- 第二部分：绿色（第二屏） -->
+    <div class="ending-screen green-screen">
+      <div class="green-symbol">
+        <!-- 这里放你的那个对称图案，我用了鱼头图片做占位，你要换成真正的那张图 -->
+        <img src="https://res.cloudinary.com/svhxeuf7/image/upload/v1790180535/four_fish.webp" alt="Spirit of Hunan" />
+      </div>
+      <p class="green-text">Your journey ends here.<br>Your next adventure awaits.</p >
+    </div>
+
+    <!-- 第三部分：奶油色页脚 -->
+    <footer class="ending-footer">
+      <div class="footer-left">
+        <h3>Hunan Flavor Hunt — A Taste Treasure Hunt Across Hunan</h3>
+      </div>
+      <div class="footer-center">
+        <a href="#hero">Flavors</a >
+        <a href="#mapPage">Map</a >
+        <a href="#multiCardsPage">Stories</a >
+        <a href="#endingPage">About</a >
+      </div>
+      <div class="footer-right">
+        <p>Hunan Flavor Hunt © 2025</p >
+      </div>
+    </footer>
+
+  </section>
 </body>
 </html>

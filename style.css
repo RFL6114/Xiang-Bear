@@ -7,7 +7,7 @@ body {
   color: #2E241F;
   font-family: 'Irish Grover', cursive, sans-serif;
   overflow-x: auto;
-  cursor: none; /* 👈 隐藏系统默认鼠标指针 */
+  cursor: auto;
 }
 
 /* 但是，在某些需要文字输入的地方，通常还是保留默认指针比较好 */
@@ -429,38 +429,6 @@ box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2), 0 0 20px rgba(241, 217, 152, 0.6); /
   animation: cardClick 0.3s ease;
 }
 
-/* ================= 鼠标跟随特效 ================= */
-.cursor-follower {
-  position: fixed; /* 固定定位，浮在所有内容上方 */
-  top: 0;
-  left: 0;
-  width: 36px;
-  height: 36px;
-  pointer-events: none; /* ⚠️ 极其重要！必须写，否则鼠标无法点击下面的按钮 */
-  z-index: 9999;
-  /* 平滑跟随：让图标有一点延迟，产生“尾随”的可爱感 */
-  transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
-  transform: translate(-50%, -50%) scale(1) rotate(0deg); /* 初始状态 */
-}
-
-.cursor-follower img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* 鼠标悬停在可交互元素上时，小图标旋转并变大 */
-.cursor-follower.hovering {
-  transform: translate(-50%, -50%) scale(1.4) rotate(-15deg);
-  /* 如果想换颜色，可以给图标加个滤镜，比如变红 */
-  /* filter: hue-rotate(90deg); */
-}
-
-/* 鼠标按下时，稍微缩小 */
-.cursor-follower.clicking {
-  transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
-}
-
 /* ================= 详情页专属移动端适配 ================= */
 @media (max-width: 768px) {
   /* 1. 禁止左右滑动 */
@@ -544,3 +512,27 @@ box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2), 0 0 20px rgba(241, 217, 152, 0.6); /
 /* 新增：街巷探索与第一人称烹饪试玩入口 */
 .street-game-entry{margin-top:18px;display:inline-flex;align-items:center;gap:14px;padding:12px 24px;background:#f1d998;color:#39291e;text-decoration:none;border:3px solid #39291e;border-radius:12px;font-size:17px;font-weight:bold;box-shadow:4px 4px 0 #8b5b35;transition:transform .15s,box-shadow .15s;cursor:pointer}
 .street-game-entry:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 #8b5b35}
+
+
+/* ========== 纯 CSS 羊皮纸背景（替代缺失的 images/parchment.webp） ========== */
+.parchment-wrapper {
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(255,255,220,.62), transparent 34%),
+    radial-gradient(ellipse at 78% 68%, rgba(156,104,48,.16), transparent 42%),
+    repeating-linear-gradient(7deg, rgba(117,77,38,.035) 0 1px, transparent 1px 5px),
+    linear-gradient(135deg, #e9d3a4, #f7e8c2 48%, #dfc18a);
+  border: 1px solid rgba(104,68,42,.22);
+  box-shadow: inset 0 0 42px rgba(104,68,42,.16);
+}
+.start-btn, .ending-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.map-card, .dish-card-small {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+button, a, .map-card, .dish-card-small { cursor: pointer; }
