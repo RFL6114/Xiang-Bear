@@ -208,7 +208,7 @@
 
 /* ===== Reference-led art direction: painted Hunan market street and overhead kitchen ===== */
 .street-scene {
-  background: #c6d6b1 url("assets/scene/painted-market-street.webp") center center / 100% 100% no-repeat !important;
+  background: #c6d6b1 url("https://res.cloudinary.com/svhxeuf7/image/upload/v1796283453/ancient-market.webp") center center / 100% 100% no-repeat !important;
   isolation: isolate;
 }
 .street-scene > .sky-wash,
@@ -257,7 +257,7 @@
 .street-scene .shop-prompt .primary-btn { cursor:pointer; }
 
 .cook-scene {
-  background:#225248 url("assets/scene/topdown-cooking-workbench.webp") center/cover no-repeat;
+  background:#225248 url("https://res.cloudinary.com/svhxeuf7/image/upload/v1796283455/topdown-cooking-workbench.webp") center/cover no-repeat;
 }
 .cook-scene .topdown-heading { z-index:8; }
 .cook-scene .topdown-heading > div {
@@ -274,7 +274,7 @@
 .kitchen-workspace {
   left:4%; right:4%; top:128px; bottom:14px; inset:128px 4% 14px;
   border:2px solid #5a432b; border-radius:14px;
-  background:#225248 url("assets/scene/topdown-cooking-workbench.webp") center 22% / cover no-repeat;
+  background:#225248 url("https://res.cloudinary.com/svhxeuf7/image/upload/v1796283455/topdown-cooking-workbench.webp") center 22% / cover no-repeat;
   box-shadow:0 6px 0 #173d35aa, inset 0 0 0 3px #f3d19a66; overflow:hidden;
 }
 .worktop-grain { display:none !important; }

@@ -13,11 +13,11 @@
   ];
 
   const kitchenItems = [
-    { id: 'pork', name: '五花肉', emoji: '🥩', image: 'assets/food-illustrations/pork.png', kind: 'ingredient' },
-    { id: 'chili', name: '鲜辣椒', emoji: '🌶️', image: 'assets/food-illustrations/chili.png', kind: 'ingredient' },
-    { id: 'greens', name: '青菜', emoji: '🥬', image: 'assets/food-illustrations/greens.png', kind: 'ingredient' },
-    { id: 'soy', name: '老抽', emoji: '🍶', image: 'assets/food-illustrations/soy-sauce.png', kind: 'sauce' },
-    { id: 'douban', name: '豆豉辣酱', emoji: '🌶️', image: 'assets/food-illustrations/chili-paste.png', kind: 'sauce' }
+    { id: 'pork', name: '五花肉', emoji: '🥩', image: 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280613/pork.webp', kind: 'ingredient' },
+    { id: 'chili', name: '鲜辣椒', emoji: '🌶️', image: 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/chili.webp' },
+    { id: 'greens', name: '青菜', emoji: '🥬', image: 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/greens.webp', kind: 'ingredient' },
+    { id: 'soy', name: '老抽', emoji: '🍶', image: 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/soy-sauce.webp', kind: 'sauce' },
+    { id: 'douban', name: '豆豉辣酱', emoji: '🌶️', image: 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/chili-paste.webp', kind: 'sauce' }
   ];
   const itemById = Object.fromEntries(kitchenItems.map(item => [item.id, item]));
   const HEAT_LABELS = ['', '文火', '中火', '大火'];
@@ -427,19 +427,19 @@
     let title, image, story;
     if (hasPork && hasChili) {
       title = ids.has('douban') ? '豆豉辣椒小炒肉' : '湖南辣椒小炒肉';
-      image = 'assets/finished-dishes/hunan-chili-pork.webp';
+      image = 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/southern-pork.webp';
       story = '五花肉煸出油香，鲜辣椒带出湖南风味，趁热下饭最合适。';
     } else if (!hasPork && hasGreens) {
       title = hasChili ? '香辣青菜小炒' : '酱香清炒时蔬';
-      image = 'assets/finished-dishes/chili-greens.webp';
+      image = 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/dongting-greens.webp';
       story = '青菜清香裹着酱汁，辣椒提鲜，颜色清亮，口感爽脆。';
     } else if (hasPork) {
       title = ids.has('douban') ? '豆豉酱香小炒肉' : '湘味酱香小炒肉';
-      image = 'assets/finished-dishes/hunan-chili-pork.webp';
+      image = 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/southern-pork.webp';
       story = '肉片吸收了酱汁与锅气，口味厚实，是一道家常湘味。';
     } else {
       title = '红椒下饭小炒';
-      image = 'assets/finished-dishes/chili-greens.webp';
+      image = 'https://res.cloudinary.com/svhxeuf7/image/upload/v1796280612/dongting-greens.webp';
       story = '蔬香与辣味在锅中融合，适合配一碗热米饭。';
     }
     const score = Math.min(100, 62 + ingredients.length * 8 + sauces.length * 5 + Math.min(stirCount, 4) * 3 + (heat === 2 ? 5 : heat === 3 ? 2 : 0));
