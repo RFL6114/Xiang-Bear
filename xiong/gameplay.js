@@ -66,10 +66,11 @@
     pinchHold: 0.42,         // 捏合保持阈值（滞回，避免抖动）
     fingerRatio: 1.08,       // 手指伸直判定（原 1.14，放宽）
     thumbRatio: 1.08,        // 拇指张开判定
+    thumbUpRatio: 1.06,      // 竖拇指：拇指伸直判定
     directionMin: 0.045,     // 横向最小位移
     directionRatio: 0.38,    // 食指横移 / 手掌尺度
     directionDominance: 1.2, // 横向需比纵向大多少倍
-    dwell: { walk: 150, stop: 120, left: 160, right: 160, stir: 180, fire: 200 },
+    dwell: { walk: 150, stop: 120, left: 160, right: 160, stir: 180, fire: 200, serve: 240 },
     dwellDefault: 170,       // 默认确认时长(ms)
     dwellGap: 160,           // 同一手势最短触发间隔(ms)
     pinchDwellCook: 130,     // 烹饪时捏合需保持的时长(ms)
@@ -499,7 +500,12 @@
       else pickUpOrDropIngredient();
     } else if (['stir','mix','rotate'].includes(key)) {
       stir();
-    } else if (['fire','heat','thumbs_up'].includes(key)) {
+    } else if (['serve','finish','plate','thumbs_up','thumb_up'].includes(key)) {
+      // 竖拇指出锅：街巷里按握拳处理（继续行走），烹饪时才端菜
+      if (cook.classList.contains('hidden')) startWalk(true);
+      else if (!$('#dishResultModal').classList.contains('hidden')) setStatus('成品已出锅', '点“端菜回街巷”收起成品，或继续调整锅里的菜');
+      else finishDish();
+    } else if (['fire','heat'].includes(key)) {
       changeHeat();
     } else {
       setStatus('已收到手势：' + key, '如需映射，请在 gesture() 中补充对应标签');
@@ -512,6 +518,7 @@
     walk: () => startWalk(true), stop: () => startWalk(false),
     turnLeft: () => gesture('left'), turnRight: () => gesture('right'),
     confirm: () => gesture('confirm'), stir: () => stir(), fire: () => changeHeat(),
+    serve: () => gesture('serve'), finish: finishDish,
     nextIngredient: () => cycleKitchenTarget(1), pickupOrDrop: () => pickUpOrDropIngredient()
   };
   window.dispatchEvent(new CustomEvent('foodwars:gesture-ready'));
@@ -604,7 +611,13 @@
     const count = fingers.filter(Boolean).length;
     const thumbOpen = distance(lm[4], lm[5]) > distance(lm[3], lm[5]) * GESTURE.thumbRatio;
 
-    if (count === 0) return { key: 'walk', label: '握拳：持续行走' };
+    if (count === 0) {
+      // 四指握拳但拇指竖起 → 出锅装盘（烹饪时）；街巷里仍然当握拳行走处理
+      const thumbStraight = distance(lm[4], lm[17]) > distance(lm[2], lm[17]) * GESTURE.thumbUpRatio;
+      const thumbUp = lm[4].y < lm[3].y && lm[4].y < lm[5].y - handScale * 0.04;
+      if (thumbStraight && thumbUp) return { key: 'serve', label: '竖拇指：端菜出锅' };
+      return { key: 'walk', label: '握拳：持续行走' };
+    }
     if (count === 4 && thumbOpen) return { key: 'stop', label: '张开手掌：停止行走' };
 
     // 只伸食指并明确横向 → 转向
