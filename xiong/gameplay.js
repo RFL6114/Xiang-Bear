@@ -56,6 +56,28 @@
   let pinchGestureActive = false;
   let dishCreated = false;
 
+  // ---- 手势灵敏度参数（想再调手感，只改这里） ----
+  const GESTURE = {
+    smoothAlpha: 0.55,       // 关键点平滑系数：越大越跟手、越小越稳（0.3~0.7）
+    historySize: 6,          // 参与投票的帧数
+    historyRatio: 0.5,       // 手势需占的票数比例（越低越灵敏）
+    fastPathVotes: 3,        // 连续 3 帧一致就直接判定
+    pinchStart: 0.30,        // 捏合开始阈值（原 0.245，放宽）
+    pinchHold: 0.42,         // 捏合保持阈值（滞回，避免抖动）
+    fingerRatio: 1.08,       // 手指伸直判定（原 1.14，放宽）
+    thumbRatio: 1.08,        // 拇指张开判定
+    directionMin: 0.045,     // 横向最小位移
+    directionRatio: 0.38,    // 食指横移 / 手掌尺度
+    directionDominance: 1.2, // 横向需比纵向大多少倍
+    dwell: { walk: 150, stop: 120, left: 160, right: 160, stir: 180, fire: 200 },
+    dwellDefault: 170,       // 默认确认时长(ms)
+    dwellGap: 160,           // 同一手势最短触发间隔(ms)
+    pinchDwellCook: 130,     // 烹饪时捏合需保持的时长(ms)
+    pinchDwellStreet: 380,   // 街巷里捏合进入店铺的时长(ms)
+    handLostStopMs: 550      // 丢手多久后自动停止行走
+  };
+  let smoothedLandmarks = null;
+
   function setStatus(title, detail) {
     const titleEl = $('#gestureStatus');
     const detailEl = $('#gestureDetail');
@@ -542,21 +564,35 @@
   modal.addEventListener('click', event => { if (event.target === modal) modal.classList.add('hidden'); });
 
   function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  // 关键点指数平滑：滤掉轻微抖动，手势判定会稳定很多
+  function smoothLandmarks(lm) {
+    if (!smoothedLandmarks || smoothedLandmarks.length !== lm.length) {
+      smoothedLandmarks = lm.map(p => ({ x: p.x, y: p.y, z: p.z }));
+      return smoothedLandmarks;
+    }
+    const a = GESTURE.smoothAlpha;
+    for (let i = 0; i < lm.length; i++) {
+      smoothedLandmarks[i].x += (lm[i].x - smoothedLandmarks[i].x) * a;
+      smoothedLandmarks[i].y += (lm[i].y - smoothedLandmarks[i].y) * a;
+      smoothedLandmarks[i].z += (lm[i].z - smoothedLandmarks[i].z) * a;
+    }
+    return smoothedLandmarks;
+  }
   function extendedFinger(lm, tip, pip) {
-    // Compare the fingertip-to-wrist and PIP-to-wrist distances to tolerate hand scale changes.
-    return distance(lm[tip], lm[0]) > distance(lm[pip], lm[0]) * 1.14;
+    // 用指尖到手腕 / 指节到手腕的距离比值，抵消手掌远近带来的尺度变化
+    return distance(lm[tip], lm[0]) > distance(lm[pip], lm[0]) * GESTURE.fingerRatio;
   }
   function gestureFromLandmarks(lm) {
     const palmWidth = distance(lm[5], lm[17]);
     const handScale = Math.max(distance(lm[0], lm[9]), palmWidth, 0.065);
     const pinchGap = distance(lm[4], lm[8]) / handScale;
 
-    // Pinch has separate start/release thresholds (hysteresis) to avoid flickering near the edge.
+    // 捏合用两段阈值（滞回）：进入难一点、保持宽松，避免边缘反复抖动
     if (pinchGestureActive) {
-      if (pinchGap <= 0.36) return { key: 'pinch', label: '捏合保持：拿取 / 下料' };
+      if (pinchGap <= GESTURE.pinchHold) return { key: 'pinch', label: '捏合保持：拿取 / 下料' };
       pinchGestureActive = false;
     }
-    if (pinchGap < 0.245) {
+    if (pinchGap < GESTURE.pinchStart) {
       pinchGestureActive = true;
       return { key: 'pinch', label: '拇指与食指捏合：拿取 / 确认' };
     }
@@ -566,18 +602,19 @@
       extendedFinger(lm, 16, 14), extendedFinger(lm, 20, 18)
     ];
     const count = fingers.filter(Boolean).length;
-    const thumbOpen = distance(lm[4], lm[5]) > distance(lm[3], lm[5]) * 1.14;
+    const thumbOpen = distance(lm[4], lm[5]) > distance(lm[3], lm[5]) * GESTURE.thumbRatio;
 
     if (count === 0) return { key: 'walk', label: '握拳：持续行走' };
     if (count === 4 && thumbOpen) return { key: 'stop', label: '张开手掌：停止行走' };
 
-    // Direction classification requires one extended index finger with a strong horizontal vector.
+    // 只伸食指并明确横向 → 转向
     if (count === 1 && fingers[0]) {
       const dx = lm[8].x - lm[5].x;
       const dy = lm[8].y - lm[5].y;
-      const horizontal = Math.abs(dx) > Math.max(0.055, handScale * 0.48) && Math.abs(dx) > Math.abs(dy) * 1.35;
+      const horizontal = Math.abs(dx) > Math.max(GESTURE.directionMin, handScale * GESTURE.directionRatio)
+        && Math.abs(dx) > Math.abs(dy) * GESTURE.directionDominance;
       if (horizontal) {
-        // The live preview is mirrored: raw positive X points to the player's visible left.
+        // 预览画面是镜像的：原始 X 正值对应玩家看到的左侧
         return dx > 0
           ? { key: 'left', label: '食指朝画面左侧：转向左' }
           : { key: 'right', label: '食指朝画面右侧：转向右' };
@@ -591,11 +628,16 @@
 
   function stableGestureFromHistory() {
     if (!gestureHistory.length) return null;
+    // 快速通道：最新连续几帧完全一致 → 立刻判定，手感更跟手
+    const recent = gestureHistory.slice(-GESTURE.fastPathVotes);
+    if (recent.length === GESTURE.fastPathVotes && recent.every(item => item && item.key === recent[0].key)) {
+      return recent[recent.length - 1];
+    }
     const counts = new Map();
     for (const item of gestureHistory) if (item) counts.set(item.key, (counts.get(item.key) || 0) + 1);
     let bestKey = null, bestCount = 0;
     for (const [key, count] of counts) if (count > bestCount) { bestKey = key; bestCount = count; }
-    const required = Math.max(2, Math.ceil(gestureHistory.length * 0.62));
+    const required = Math.max(2, Math.ceil(gestureHistory.length * GESTURE.historyRatio));
     if (!bestKey || bestCount < required) return null;
     return [...gestureHistory].reverse().find(item => item && item.key === bestKey) || null;
   }
@@ -688,6 +730,7 @@
 
     if (!lm) {
       if (!missingHandSince) missingHandSince = now;
+      smoothedLandmarks = null;
       gestureHistory = [];
       candidateGesture = '';
       candidateSince = 0;
@@ -704,19 +747,20 @@
         $('#cameraHint').textContent = '请把手放入镜头画面，并保持动作清晰';
         lastNoHandStatusAt = now;
       }
-      if (walking && now - missingHandSince >= 380) {
+      if (walking && now - missingHandSince >= GESTURE.handLostStopMs) {
         startWalk(false);
         latchedGesture = '';
         setStatus('行走已安全停止', '摄像头暂时没有识别到手；重新举手并保持握拳即可继续');
       }
-      if (now - missingHandSince >= 380) latchedGesture = '';
+      if (now - missingHandSince >= GESTURE.handLostStopMs) latchedGesture = '';
       return;
     }
 
     missingHandSince = 0;
-    const point = cameraPointInWorkspace(lm);
+    const smoothLm = smoothLandmarks(lm);
+    const point = cameraPointInWorkspace(smoothLm);
     lastHandPoint = point;
-    const rawGesture = gestureFromLandmarks(lm);
+    const rawGesture = gestureFromLandmarks(smoothLm);
 
     // Pinch-start picks up an object. Keeping the pinch closed moves the held object;
     // releasing it while over the wok drops the object into the pan.
@@ -737,7 +781,7 @@
         ? '保持捏合约半秒；只有靠近店门提示出现时才进入'
         : (heldIngredient ? '已拿起 ' + heldIngredient.name + ' · 看着圆点移到锅心，再松开手指' : '先看工作台里的🤏圆点；对准食材 / 酱料捏合约0.17秒拿起');
 
-      const dwell = cook.classList.contains('hidden') ? 520 : 170;
+      const dwell = cook.classList.contains('hidden') ? GESTURE.pinchDwellStreet : GESTURE.pinchDwellCook;
       if (!pinchActionDone && now - pinchStartedAt >= dwell) {
         pinchActionDone = true;
         if (cook.classList.contains('hidden')) {
@@ -770,7 +814,9 @@
     }
 
     if (!rawGesture) {
-      gestureHistory = [];
+      // 单帧判不出来时不再清空历史，只记一票“空”，避免手一抖就前功尽弃
+      gestureHistory.push(null);
+      if (gestureHistory.length > GESTURE.historySize) gestureHistory.shift();
       candidateGesture = '';
       candidateSince = 0;
       if (!unknownGestureSince) unknownGestureSince = now;
@@ -783,7 +829,7 @@
     if (!cook.classList.contains('hidden')) updateHandCursor(point);
 
     gestureHistory.push(rawGesture);
-    if (gestureHistory.length > 7) gestureHistory.shift();
+    if (gestureHistory.length > GESTURE.historySize) gestureHistory.shift();
     const stable = stableGestureFromHistory();
     if (!stable) {
       $('#cameraHint').textContent = rawGesture.label + ' · 正在稳定识别…';
@@ -799,9 +845,8 @@
       return;
     }
 
-    const dwellByGesture = { walk: 260, stop: 180, left: 260, right: 260, stir: 280, fire: 320 };
-    const dwell = dwellByGesture[stable.key] ?? 280;
-    const minGap = ['left','right'].includes(stable.key) ? 240 : 280;
+    const dwell = GESTURE.dwell[stable.key] ?? GESTURE.dwellDefault;
+    const minGap = GESTURE.dwellGap;
     if (now - candidateSince >= dwell && latchedGesture !== stable.key && now - lastGestureAt >= minGap) {
       latchedGesture = stable.key;
       lastGestureAt = now;
@@ -825,7 +870,7 @@
       await video.play();
       if (!window.Hands) throw new Error('MediaPipe Hands 未加载，请检查网络后刷新页面。');
       handsModel = new window.Hands({ locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-      handsModel.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.65, minTrackingConfidence: 0.60 });
+      handsModel.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.45 });
       handsModel.onResults(onCameraResults);
       cameraOn = true;
       $('#cameraDot').classList.add('live');
