@@ -55,6 +55,7 @@
   let lastHandPoint = null;
   let pinchGestureActive = false;
   let dishCreated = false;
+  let kitchenLockUntil = 0;   // 翻炒/调火触发后的冷却截止时间
 
   // ---- 手势灵敏度参数（想再调手感，只改这里） ----
   const GESTURE = {
@@ -65,16 +66,18 @@
     pinchStart: 0.30,        // 捏合开始阈值（原 0.245，放宽）
     pinchHold: 0.42,         // 捏合保持阈值（滞回，避免抖动）
     fingerRatio: 1.08,       // 手指伸直判定（原 1.14，放宽）
+    fingerMargin: 0.07,      // 伸直/弯曲的判定缓冲区：落在这段区间内视为“过渡中”，不触发动作
     thumbRatio: 1.08,        // 拇指张开判定
     thumbUpRatio: 1.06,      // 竖拇指：拇指伸直判定
     directionMin: 0.045,     // 横向最小位移
     directionRatio: 0.38,    // 食指横移 / 手掌尺度
     directionDominance: 1.2, // 横向需比纵向大多少倍
-    dwell: { walk: 150, stop: 120, left: 160, right: 160, stir: 180, fire: 200, serve: 240 },
+    dwell: { walk: 150, stop: 120, left: 160, right: 160, stir: 180, fire: 200, serve: 240, palm: 200 },
     dwellDefault: 170,       // 默认确认时长(ms)
     dwellGap: 160,           // 同一手势最短触发间隔(ms)
     pinchDwellCook: 130,     // 烹饪时捏合需保持的时长(ms)
     pinchDwellStreet: 380,   // 街巷里捏合进入店铺的时长(ms)
+    kitchenLockMs: 500,      // 翻炒/调火触发后的冷却时间，防止两种手型互相串台
     handLostStopMs: 550      // 丢手多久后自动停止行走
   };
   let smoothedLandmarks = null;
@@ -485,7 +488,11 @@
     const key = String(name || '').toLowerCase();
     if (['walk','forward','walking','fist'].includes(key)) {
       if (cook.classList.contains('hidden')) startWalk(true);
-      else setStatus('握拳已识别', '烹饪时不会移动小熊；捏合翻炒区或伸出三指来翻炒');
+      else setStatus('握拳已识别', '烹饪时不会移动小熊；伸出三指翻炒，张开手掌调火候');
+    } else if (['palm','open_hand','openhand'].includes(key)) {
+      // 张掌：街巷里是“停”，灶台前是“调火候”
+      if (cook.classList.contains('hidden')) startWalk(false);
+      else changeHeat();
     } else if (['stop','idle','open_palm','open-palm','none'].includes(key)) {
       if (cook.classList.contains('hidden')) startWalk(false);
       else setStatus('手势已松开', heldIngredient ? `手中仍拿着${heldIngredient.name}，移动到锅区松开即可下料` : '捏合食材或酱料取用');
@@ -587,7 +594,10 @@
   }
   function extendedFinger(lm, tip, pip) {
     // 用指尖到手腕 / 指节到手腕的距离比值，抵消手掌远近带来的尺度变化
-    return distance(lm[tip], lm[0]) > distance(lm[pip], lm[0]) * GESTURE.fingerRatio;
+    return fingerRatioOf(lm, tip, pip) > GESTURE.fingerRatio;
+  }
+  function fingerRatioOf(lm, tip, pip) {
+    return distance(lm[tip], lm[0]) / Math.max(distance(lm[pip], lm[0]), 1e-6);
   }
   function gestureFromLandmarks(lm) {
     const palmWidth = distance(lm[5], lm[17]);
@@ -604,12 +614,20 @@
       return { key: 'pinch', label: '拇指与食指捏合：拿取 / 确认' };
     }
 
-    const fingers = [
-      extendedFinger(lm, 8, 6), extendedFinger(lm, 12, 10),
-      extendedFinger(lm, 16, 14), extendedFinger(lm, 20, 18)
+    // 逐指算“伸直度”，并留一段缓冲区：落在缓冲区内算“过渡中”，不触发动作
+    const ratios = [
+      fingerRatioOf(lm, 8, 6), fingerRatioOf(lm, 12, 10),
+      fingerRatioOf(lm, 16, 14), fingerRatioOf(lm, 20, 18)
     ];
-    const count = fingers.filter(Boolean).length;
+    const margin = GESTURE.fingerMargin;
+    const extended = ratios.map(value => value > GESTURE.fingerRatio + margin);
+    const curled = ratios.map(value => value < GESTURE.fingerRatio - margin);
+    const count = extended.filter(Boolean).length;
     const thumbOpen = distance(lm[4], lm[5]) > distance(lm[3], lm[5]) * GESTURE.thumbRatio;
+
+    // 无名指 / 小指处于半伸状态时，正是“三指翻炒”和“四指调火”最容易糊在一起的位置：
+    // 这一帧直接判为不明确，宁可少响应一次，也不要两个动作来回乱跳。
+    if ((!extended[2] && !curled[2]) || (!extended[3] && !curled[3])) return null;
 
     if (count === 0) {
       // 四指握拳但拇指竖起 → 出锅装盘（烹饪时）；街巷里仍然当握拳行走处理
@@ -618,10 +636,11 @@
       if (thumbStraight && thumbUp) return { key: 'serve', label: '竖拇指：端菜出锅' };
       return { key: 'walk', label: '握拳：持续行走' };
     }
-    if (count === 4 && thumbOpen) return { key: 'stop', label: '张开手掌：停止行走' };
+    // 五指全开（拇指也张开）→ 街巷里停止行走、灶台前调火候
+    if (count === 4 && thumbOpen) return { key: 'palm', label: '张掌：停止行走 / 调火候' };
 
     // 只伸食指并明确横向 → 转向
-    if (count === 1 && fingers[0]) {
+    if (count === 1 && extended[0]) {
       const dx = lm[8].x - lm[5].x;
       const dy = lm[8].y - lm[5].y;
       const horizontal = Math.abs(dx) > Math.max(GESTURE.directionMin, handScale * GESTURE.directionRatio)
@@ -634,8 +653,9 @@
       }
       return null;
     }
-    if (count === 3 && fingers[0] && fingers[1] && fingers[2]) return { key: 'stir', label: '三指：翻炒' };
-    if (count === 4 && !thumbOpen) return { key: 'fire', label: '四指伸展：调整火候' };
+    // 三指（食指 + 中指 + 无名指，小指收着）→ 翻炒
+    if (extended[0] && extended[1] && extended[2] && curled[3]) return { key: 'stir', label: '三指：翻炒' };
+    // 四指伸直但拇指收着：夹在翻炒和调火之间，不触发任何动作
     return null;
   }
 
@@ -833,7 +853,7 @@
       candidateGesture = '';
       candidateSince = 0;
       if (!unknownGestureSince) unknownGestureSince = now;
-      $('#cameraHint').textContent = '手势不明确：请只伸食指水平指向，或清晰地拇指食指捏合';
+      $('#cameraHint').textContent = '手势不明确：请只伸食指指向，或捏合取料，或清楚地张开五指';
       if (now - unknownGestureSince >= 280) latchedGesture = '';
       if (walking && now - unknownGestureSince >= 650) startWalk(false);
       return;
@@ -850,6 +870,12 @@
     }
     $('#cameraHint').textContent = stable.label + ' · 保持动作稳定';
 
+    // 翻炒 / 调火刚执行过：短暂冷却，手型在两者之间过渡时不再连续误触
+    if (['stir','fire','palm'].includes(stable.key) && now < kitchenLockUntil) {
+      $('#cameraHint').textContent = stable.label + ' · 刚操作过，稍等半秒';
+      return;
+    }
+
     if (candidateGesture !== stable.key) {
       candidateGesture = stable.key;
       candidateSince = now;
@@ -863,6 +889,7 @@
     if (now - candidateSince >= dwell && latchedGesture !== stable.key && now - lastGestureAt >= minGap) {
       latchedGesture = stable.key;
       lastGestureAt = now;
+      if (['stir','fire','palm'].includes(stable.key)) kitchenLockUntil = now + GESTURE.kitchenLockMs;
       gesture(stable.key);
     }
   }
