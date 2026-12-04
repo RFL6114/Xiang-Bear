@@ -675,3 +675,55 @@ button, a, .map-card, .dish-card-small { cursor: pointer; }
 @media (max-width: 768px) {
   .back-btn { margin: 30px auto 0; }
 }
+
+/* ===== 点击反馈（纯 CSS：:active 按下 + 弹性回弹，无 JS） ===== */
+:root { --tap-ease: cubic-bezier(.34, 1.56, .64, 1); }
+
+button, a, .map-card, .dish-card-small, .street-game-entry, .back-btn, .start-btn, .ending-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 硬阴影按钮：按下时阴影收进纸面，松手弹回来 */
+.start-btn, .ending-btn, .street-game-entry, .back-btn {
+  transition: transform .16s var(--tap-ease), box-shadow .16s ease, filter .16s ease;
+}
+.start-btn:active, .ending-btn:active, .street-game-entry:active, .back-btn:active {
+  transform: translate(3px, 3px) scale(.98);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  filter: brightness(.97);
+}
+
+/* 卡牌：按下微微下沉收缩，像被指尖按进桌面 */
+.map-card, .dish-card-small {
+  transition: transform .18s var(--tap-ease), box-shadow .18s ease, filter .18s ease;
+}
+.map-card:active, .dish-card-small:active {
+  transform: translateY(3px) scale(.955);
+  box-shadow: 0 2px 0 rgba(75, 64, 58, .45);
+  filter: brightness(.96);
+}
+
+/* 顶部导航：按下变橙、轻轻下沉 */
+.nav-links a {
+  display: inline-block;
+  transition: color .25s ease, transform .16s var(--tap-ease);
+}
+.nav-links a:active { color: #CC5500; transform: translateY(1px) scale(.96); }
+
+/* 页脚文字链接 */
+.footer-center a { transition: transform .16s var(--tap-ease), opacity .16s ease; }
+.footer-center a:active { transform: translateY(1px) scale(.96); opacity: .75; }
+
+/* 纯触屏设备：清掉会“粘住”的 hover 位移，只保留按压反馈 */
+@media (hover: none) {
+  .map-card:hover, .dish-card-small:hover { transform: none; box-shadow: none; }
+  .map-card:hover .small-image-box img, .dish-card-small:hover .small-image-box img { transform: none; }
+}
+
+/* 用户系统设置为减少动态效果时，只留颜色反馈 */
+@media (prefers-reduced-motion: reduce) {
+  .start-btn:active, .ending-btn:active, .street-game-entry:active, .back-btn:active,
+  .map-card:active, .dish-card-small:active,
+  .nav-links a:active, .footer-center a:active { transform: none; }
+}

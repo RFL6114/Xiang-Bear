@@ -487,3 +487,59 @@
   #cameraClose { width: 21px; height: 21px; flex-basis: 21px; font-size: 15px; }
   #cameraHint { margin-top: 4px; font-size: 9px; }
 }
+
+/* ===== 点击反馈（纯 CSS：:active 按下 + 弹性回弹，无 JS） ===== */
+button, .shop, .ingredient-bowl, .ingredient-card, .kitchen-object, .map-node, .kitchen-tool, .camera-toggle {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 按钮：按下时 3px 硬阴影收掉，并轻微缩小，松手弹回 */
+.primary-btn, .secondary-btn, .back-btn, .icon-btn, .cook-controls button,
+.kitchen-tool, .camera-toggle, .finish-dish-btn {
+  transition: transform .15s cubic-bezier(.34, 1.56, .64, 1), box-shadow .15s ease, filter .15s ease;
+}
+.primary-btn:active, .secondary-btn:active, .back-btn:active, .icon-btn:active,
+.cook-controls button:active, .kitchen-tool:active, .camera-toggle:active {
+  transform: translate(3px, 3px) scale(.97) !important;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0) !important;
+  filter: brightness(.96);
+}
+
+/* 行走 / 转向圆钮：按到底 */
+.round-control:active, .walk-control:active {
+  transform: translate(2px, 2px) scale(.94) !important;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0) !important;
+}
+
+/* 店铺：按下像往前踏了一步 */
+.shop:active { transform: translateY(5px) scale(.965) !important; }
+.shop:active .shop-sign { background: #ffe08a; }
+.shop:active .door { background: #7a4529; }
+
+/* 食材碗 / 厨房物件 / 食材卡：按下压扁一点，像被手按下去 */
+.ingredient-bowl:active, .kitchen-object:active, .ingredient-card:active {
+  transform: translateY(3px) scale(.92) !important;
+  filter: brightness(.93);
+}
+
+/* 小地图节点 */
+.map-node:active { transform: scale(.85); }
+
+/* 点炒锅区域时锅体轻微下沉 */
+.pan-zone:active .topdown-wok { transform: scale(.985); }
+
+/* 纯触屏设备：清掉会“粘住”的 hover 位移 */
+@media (hover: none) {
+  .shop:hover { transform: none; }
+  .ingredient-bowl:hover { transform: none; }
+  .kitchen-object:hover { transform: none; }
+}
+
+/* 减少动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .primary-btn:active, .secondary-btn:active, .back-btn:active, .icon-btn:active,
+  .cook-controls button:active, .kitchen-tool:active, .camera-toggle:active,
+  .round-control:active, .walk-control:active, .shop:active,
+  .ingredient-bowl:active, .kitchen-object:active, .ingredient-card:active { transform: none !important; }
+}
