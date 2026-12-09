@@ -44,6 +44,7 @@
   let gestureHistory = [];
   let missingHandSince = 0;
   let unknownGestureSince = 0;
+  let palmEnterStartedAt = 0;    // 街巷里张掌保持进店的计时
   let lastNoHandStatusAt = 0;
 
   // Pinch is edge-triggered: grab once when it starts, drop on release over the wok.
@@ -77,6 +78,7 @@
     dwellGap: 160,           // 同一手势最短触发间隔(ms)
     pinchDwellCook: 130,     // 烹饪时捏合需保持的时长(ms)
     pinchDwellStreet: 380,   // 街巷里捏合进入店铺的时长(ms)
+    palmEnterMs: 700,        // 街巷里张掌保持多久进入店铺(ms)
     kitchenLockMs: 500,      // 翻炒/调火触发后的冷却时间，防止两种手型互相串台
     handLostStopMs: 550      // 丢手多久后自动停止行走
   };
@@ -152,11 +154,11 @@
       $('#promptDesc').textContent = info.desc;
       prompt.classList.add('visible');
       $('#streetCaption').textContent = '你来到了' + info.name + '门前';
-      $('#streetSubcaption').textContent = '已到门口；拇指与食指捏合并保持，或点击“进入店铺”';
+      $('#streetSubcaption').textContent = '已到门口；张开手掌并保持约0.7秒进店，或点击“进入店铺”';
     } else {
       prompt.classList.remove('visible');
       $('#streetCaption').textContent = '沿着青石路慢慢逛';
-      $('#streetSubcaption').textContent = '走到店铺门前，出现提示后再捏合确认进入';
+      $('#streetSubcaption').textContent = '走到店铺门前出现提示后，张开手掌保持约0.7秒进店';
     }
   }
 
@@ -181,7 +183,7 @@
     playerWrap.classList.remove('walking');
     if (Math.abs(target - x) <= 0.5) {
       x = target; updatePlayer(); updateNearby();
-      setStatus('已到店门前', '捏合拇指与食指进入店铺');
+      setStatus('已到店门前', '张开手掌并保持约0.7秒即可进店');
       return;
     }
     facing = target < x ? -1 : 1;
@@ -189,7 +191,7 @@
     playerWrap.classList.add('walking');
     updatePlayer();
     $('#walkLabel').textContent = '正在前往店铺';
-    setStatus('正在沿街前往', `小熊正前往${shopInfo[index].name}，到门口后再捏合进入`);
+    setStatus('正在沿街前往', `小熊正前往${shopInfo[index].name}，到门口后张开手掌即可进店`);
     walkTimer = setInterval(() => {
       const delta = target - x;
       if (Math.abs(delta) <= 0.8) {
@@ -197,7 +199,7 @@
         clearInterval(walkTimer); walkTimer = null;
         playerWrap.classList.remove('walking');
         $('#walkLabel').textContent = '按住前进';
-        setStatus('已到店门前', '现在捏合拇指与食指，确认进入店铺');
+        setStatus('已到店门前', '张开手掌并保持约0.7秒即可进店');
       } else {
         x += Math.sign(delta) * Math.min(0.85, Math.abs(delta));
       }
@@ -213,7 +215,7 @@
     $('#walkLabel').textContent = walking ? '行走中 · 松开停止' : '按住前进';
     setStatus(
       walking ? '行走手势已识别' : '手势控制已就绪',
-      walking ? '保持握拳持续沿街行走；张开手掌或移开手后可停止' : '握拳行走 · 张掌停止 · 单食指水平指向转向；近门捏合进入'
+      walking ? '保持握拳持续沿街行走；张开手掌或移开手后可停止' : '握拳行走 · 张掌停止 · 单食指水平指向转向；门口张掌进店'
     );
     if (walkTimer) { clearInterval(walkTimer); walkTimer = null; }
     if (!walking) return;
@@ -233,7 +235,7 @@
         walkTimer = null;
         playerWrap.classList.remove('walking');
         $('#walkLabel').textContent = '按住前进';
-        setStatus('已停在店门前', `已到${shopInfo[nearShop].name}附近；捏合约半秒进入，继续握拳可走过店铺`);
+        setStatus('已停在店门前', `已到${shopInfo[nearShop].name}附近；张开手掌保持约0.7秒进店，继续握拳可走过店铺`);
         return;
       }
       if ((x <= 8 && facing < 0) || (x >= 92 && facing > 0)) {
@@ -272,7 +274,7 @@
 
   function enterShop() {
     if (nearShop < 0) {
-      setStatus('还没走到店门口', '请继续沿街走，等店铺提示出现后再捏合确认');
+      setStatus('还没走到店门口', '请继续沿街走，等店铺提示出现后张开手掌保持进店');
       $('#streetSubcaption').textContent = '离店门还有一段距离；先走到门前';
       return false;
     }
@@ -300,7 +302,7 @@
     updateNearby();
     heldIngredient = null;
     syncCookingUI();
-    setStatus('回到街巷', '握拳持续前进，单食指明确横指转向；靠近店门后捏合进入');
+    setStatus('回到街巷', '握拳持续前进，单食指明确横指转向；站在门口张开手掌保持约0.7秒进店');
   }
 
   function syncCookingUI() {
@@ -797,6 +799,25 @@
 
     // Pinch-start picks up an object. Keeping the pinch closed moves the held object;
     // releasing it while over the wok drops the object into the pan.
+    // 街巷：站在店门口张开手掌并保持 → 进店（替代原来的捏合，避免握拳→捏合过渡时误判）
+    if (cook.classList.contains('hidden') && rawGesture?.key === 'palm' && nearShop >= 0) {
+      gestureHistory = [];
+      candidateGesture = '';
+      candidateSince = 0;
+      unknownGestureSince = 0;
+      if (walking) startWalk(false);
+      if (!palmEnterStartedAt) palmEnterStartedAt = now;
+      const held = now - palmEnterStartedAt;
+      const left = Math.max(0, Math.ceil((GESTURE.palmEnterMs - held) / 100) / 10);
+      $('#cameraHint').textContent = '正在进店 · 保持张掌 ' + left.toFixed(1) + 's';
+      if (held >= GESTURE.palmEnterMs) {
+        palmEnterStartedAt = 0;
+        enterShop();
+      }
+      return;
+    }
+    palmEnterStartedAt = 0;
+
     if (rawGesture?.key === 'pinch') {
       gestureHistory = [];
       candidateGesture = '';
@@ -811,18 +832,15 @@
       lastPinchPoint = point;
       if (!cook.classList.contains('hidden')) updateHandCursor(point);
       $('#cameraHint').textContent = cook.classList.contains('hidden')
-        ? '保持捏合约半秒；只有靠近店门提示出现时才进入'
+        ? '进店请把手张开（张掌）并保持约0.7秒；捏合只用于灶台取料'
         : (heldIngredient ? '已拿起 ' + heldIngredient.name + ' · 看着圆点移到锅心，再松开手指' : '先看工作台里的🤏圆点；对准食材 / 酱料捏合约0.17秒拿起');
 
       const dwell = cook.classList.contains('hidden') ? GESTURE.pinchDwellStreet : GESTURE.pinchDwellCook;
       if (!pinchActionDone && now - pinchStartedAt >= dwell) {
         pinchActionDone = true;
         if (cook.classList.contains('hidden')) {
-          if (nearShop >= 0) enterShop();
-          else {
-            setStatus('还没走到店门口', '捏合已识别，但必须先靠近店门并出现提示');
-            $('#streetSubcaption').textContent = '先走到门口，出现“发现一家店”提示后再捏合';
-          }
+          setStatus('进店请改用张掌', '捏合只用于灶台取料；站在门口张开手掌并保持约0.7秒即可进店');
+          $('#streetSubcaption').textContent = '站在门口张开手掌并保持约0.7秒进店';
         } else {
           handleKitchenPinchStart(pinchStartPoint);
           // Reposition the held-object cursor at the current hand location.
@@ -914,7 +932,7 @@
       handsModel.onResults(onCameraResults);
       cameraOn = true;
       $('#cameraDot').classList.add('live');
-      setStatus('摄像头手势已连接', '握拳行走 · 张掌停止 · 单食指横指转向 · 门口捏合进入');
+      setStatus('摄像头手势已连接', '握拳行走 · 张掌停止 · 单食指横指转向 · 门口张掌进店');
       let lastTime = -1;
       const frame = async () => {
         if (!cameraOn || !handsModel) return;
