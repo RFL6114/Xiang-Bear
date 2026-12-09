@@ -543,3 +543,9 @@ button, .shop, .ingredient-bowl, .ingredient-card, .kitchen-object, .map-node, .
   .round-control:active, .walk-control:active, .shop:active,
   .ingredient-bowl:active, .kitchen-object:active, .ingredient-card:active { transform: none !important; }
 }
+
+/* ===== 背景音乐开关 ===== */
+.bgm-toggle{background:#f0e0b8;border-color:#6b4527;color:#4a3020;box-shadow:2px 3px 0 #5b3c2566;min-width:84px;transition:transform .15s,box-shadow .15s,background .2s}
+.bgm-toggle.is-on{background:#ffe6a3;border-color:#8a5b2c;color:#7a3d12}
+.bgm-toggle:active{transform:translate(2px,2px);box-shadow:0 0 0 transparent}
+@media(max-width:850px){.bgm-toggle{min-width:0;padding:6px 8px;font-size:11px}}

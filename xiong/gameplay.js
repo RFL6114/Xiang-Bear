@@ -989,6 +989,45 @@
   window.addEventListener('beforeunload', stopCamera);
   window.addEventListener('resize', () => { updatePlayer(); updateNearby(); });
 
+  // ---- 背景音乐：浏览器禁止无交互自动播放，所以第一次点击/触摸页面时开始 ----
+  const bgm = $('#bgm');
+  const bgmToggle = $('#bgmToggle');
+  let bgmWanted = localStorage.getItem('xiangBgm') !== 'off';
+  function refreshBgmButton() {
+    if (!bgmToggle || !bgm) return;
+    const on = !bgm.paused && bgmWanted;
+    bgmToggle.textContent = on ? '🎵 音乐开' : '🔇 音乐关';
+    bgmToggle.setAttribute('aria-pressed', String(on));
+    bgmToggle.classList.toggle('is-on', on);
+  }
+  function tryPlayBgm() {
+    if (!bgm || !bgmWanted) { refreshBgmButton(); return; }
+    bgm.volume = 0.35;
+    const p = bgm.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    refreshBgmButton();
+  }
+  if (bgm && bgmToggle) {
+    bgm.volume = 0.35;
+    bgm.addEventListener('play', refreshBgmButton);
+    bgm.addEventListener('pause', refreshBgmButton);
+    bgmToggle.addEventListener('click', event => {
+      event.stopPropagation();
+      bgmWanted = !bgmWanted || bgm.paused;
+      localStorage.setItem('xiangBgm', bgmWanted ? 'on' : 'off');
+      if (bgmWanted) tryPlayBgm();
+      else bgm.pause();
+      refreshBgmButton();
+    });
+    // 首次交互即开声（按钮点击不重复触发）
+    const kickoff = event => {
+      if (event && event.target && event.target.closest && event.target.closest('#bgmToggle')) return;
+      if (bgmWanted && bgm.paused) tryPlayBgm();
+    };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(type => window.addEventListener(type, kickoff, { once: false, passive: true }));
+    refreshBgmButton();
+  }
+
   syncCookingUI();
   updatePlayer();
   updateNearby();
